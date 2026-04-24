@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sky Islands: The Digital Guardian</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@300;500;700&display=swap');
+
+        :root {
+            --sky-bg: #f0f9ff;
+            --pastel-blue: #bae6fd;
+            --ocean-blue: #0284c7;
+            --sun-color: #fef08a;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--sky-bg);
+            color: #1e293b;
+            margin: 0;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* --- ANIMASI LATAR BELAKANG --- */
+        .sun-glow {
+            position: fixed;
+            top: -100px;
+            right: -100px;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(254, 240, 138, 0.6) 0%, transparent 70%);
+            animation: sun-pulse 8s infinite ease-in-out;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        @keyframes sun-pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 0.8; }
+        }
+
+        .bird-anim {
+            position: fixed;
+            z-index: 5;
+            color: #94a3b8;
+            font-size: 24px;
+            pointer-events: none;
+            animation: fly-circle 25s linear infinite;
+        }
+
+        @keyframes fly-circle {
+            0% { transform: translate(-100px, 100px) rotate(10deg); }
+            50% { transform: translate(50vw, 50px) rotate(-10deg); }
+            100% { transform: translate(110vw, 150px) rotate(10deg); }
+        }
+
+        /* --- FLOATING ISLAND ANIMATION --- */
+        .island-float {
+            animation: floating 4s infinite ease-in-out;
+        }
+
+        @keyframes floating {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        /* --- GLASSMORPHISM UI --- */
+        .glass-ui {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(15px);
+            border: 2px solid white;
+            border-radius: 3rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.05);
+        }
+
+        .blueprint-mode {
+            background-image: linear-gradient(rgba(2, 132, 199, 0.1) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(2, 132, 199, 0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+            border-radius: 2rem;
+        }
+
+        .btn-fancy {
+            background: linear-gradient(135deg, #7dd3fc 0%, #0369a1 100%);
+            color: white;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 20px rgba(3, 105, 161, 0.2);
+        }
+
+        .btn-fancy:hover {
+            transform: scale(1.05) translateY(-3px);
+            filter: brightness(1.1);
+        }
+
+        .progress-dot {
+            width: 12px; height: 12px; border-radius: 50%; background: #e2e8f0; transition: all 0.5s;
+        }
+        .progress-active { background: #0284c7; transform: scale(1.5); box-shadow: 0 0 10px #0284c7; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: #bae6fd; border-radius: 10px; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="sun-glow"></div>
+    <div class="bird-anim"><i class="fas fa-dove"></i></div>
+
+    <div class="max-w-6xl mx-auto relative z-10">
+        
+        <!-- HEADER -->
+        <header class="flex justify-between items-center mb-8 px-4">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-lg island-float">
+                    <i class="fas fa-gem text-sky-500 text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-sky-900 leading-tight">Sky Islands</h1>
+                    <p class="text-xs text-sky-600 font-bold uppercase tracking-widest">Digital Guardian Project</p>
+                </div>
+            </div>
+            <div class="glass-ui px-6 py-2 flex items-center gap-4">
+                <div class="text-right">
+                    <p class="text-[10px] text-gray-400 font-bold uppercase">Pulau Pulih</p>
+                    <p id="island-count" class="text-xl font-bold text-sky-600">0/10</p>
+                </div>
+                <div class="w-10 h-10 bg-sky-100 rounded-full flex items-center justify-center text-sky-600">
+                    <i class="fas fa-map"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- GAME STAGE -->
+        <main id="main-stage">
+            
+            <!-- START VIEW -->
+            <div id="view-start" class="text-center py-10">
+                <div class="mb-10 island-float">
+                    <svg class="mx-auto w-64 h-64" viewBox="0 0 200 200">
+                        <defs>
+                            <linearGradient id="islandGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" style="stop-color:#bae6fd" />
+                                <stop offset="100%" style="stop-color:#0ea5e9" />
+                            </linearGradient>
+                        </defs>
+                        <path d="M40 140 Q100 120 160 140 L150 160 Q100 175 50 160 Z" fill="#64748b" />
+                        <path d="M30 140 Q100 110 170 140 L160 150 Q100 165 40 150 Z" fill="url(#islandGrad)" />
+                        <rect x="90" y="80" width="20" height="40" fill="#0c4a6e" />
+                        <circle cx="100" cy="70" r="30" fill="#0ea5e9" opacity="0.6" />
+                    </svg>
+                </div>
+                <h2 class="text-4xl md:text-5xl font-bold text-sky-900 mb-6">Halo, Ibu Guru & Siswa Hebat!</h2>
+                <p class="max-w-2xl mx-auto text-gray-600 text-lg mb-10 leading-relaxed">
+                    Kepulauan Langit sedang dalam kegelapan. Hanya seorang <b>Guardian</b> yang paham <b>Praktik Lintas Bidang Informatika</b> yang bisa mengembalikan cahayanya. Siap berpetualang?
+                </p>
+                <button onclick="showMap()" class="btn-fancy px-12 py-5 rounded-full text-xl font-bold">
+                    Masuk Ke Dunia Langit <i class="fas fa-sign-in-alt ml-2"></i>
+                </button>
+            </div>
+
+            <!-- MAP VIEW -->
+            <div id="view-map" class="hidden">
+                <h3 class="text-center text-sky-800 font-bold mb-8 uppercase tracking-widest text-sm">Pilih Pulau Yang Akan Dipulihkan</h3>
+                <div id="map-grid" class="grid grid-cols-2 md:grid-cols-5 gap-6">
+                    <!-- Island Cards Generated by JS -->
+                </div>
+            </div>
+
+            <!-- MISSION VIEW -->
+            <div id="view-mission" class="hidden max-w-4xl mx-auto">
+                <button onclick="showMap()" class="mb-6 text-sky-600 font-bold hover:text-sky-800 transition">
+                    <i class="fas fa-arrow-left mr-2"></i> Kembali Ke Peta
+                </button>
+
+                <div class="glass-ui p-8 md:p-12">
+                    <!-- Story Header -->
+                    <div class="flex items-start gap-6 mb-10">
+                        <div id="mission-icon" class="text-6xl island-float">🌾</div>
+                        <div>
+                            <span id="mission-field" class="bg-sky-100 text-sky-700 text-[10px] font-bold px-3 py-1 rounded-full uppercase">Pertanian</span>
+                            <h2 id="mission-title" class="text-3xl font-bold text-sky-900 mt-2">Misi Penyelamatan Sawah</h2>
+                            <p id="mission-story" class="text-gray-500 mt-2 italic">"Cahaya di pulau ini redup karena tanaman kering..."</p>
+                        </div>
+                    </div>
+
+                    <!-- Step Tracker -->
+                    <div class="flex items-center justify-between mb-8 px-4">
+                        <div id="dot-0" class="progress-dot progress-active"></div>
+                        <div class="h-1 flex-1 bg-gray-200 mx-2"></div>
+                        <div id="dot-1" class="progress-dot"></div>
+                        <div class="h-1 flex-1 bg-gray-200 mx-2"></div>
+                        <div id="dot-2" class="progress-dot"></div>
+                    </div>
+
+                    <!-- Work Area -->
+                    <div class="blueprint-mode p-8 border-2 border-sky-100 min-h-[300px] flex flex-col justify-center">
+                        <h4 id="step-label" class="text-sky-700 font-bold text-sm mb-2 uppercase tracking-tighter">Fase 1: Perencanaan</h4>
+                        <p id="question-text" class="text-xl font-bold text-sky-900 mb-8 leading-tight">Apa langkah pertama yang harus dilakukan?</p>
+                        
+                        <div id="options-box" class="grid grid-cols-1 gap-4">
+                            <!-- Options Generated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- VICTORY OVERLAY -->
+        <div id="win-overlay" class="fixed inset-0 z-[100] bg-sky-900/95 hidden flex flex-col items-center justify-center p-8 text-center">
+            <div class="text-9xl mb-6">🌟</div>
+            <h1 class="text-5xl font-bold text-white mb-4">KEPULAUAN PULIH!</h1>
+            <p class="text-sky-200 text-xl max-w-2xl mb-10">Ibu Guru, selamat! Siswa Anda telah berhasil membuktikan bahwa Informatika adalah kunci untuk masa depan yang cerah di segala bidang.</p>
+            <div class="bg-white/10 p-8 rounded-[3rem] backdrop-blur-xl border border-white/20">
+                <p class="text-gray-300 font-bold uppercase text-xs mb-2">Gelar Guardian</p>
+                <p class="text-4xl font-bold text-white">SUPREME DIGITAL ARCHITECT</p>
+            </div>
+            <button onclick="location.reload()" class="mt-10 bg-white text-sky-900 px-10 py-4 rounded-full font-bold text-lg hover:scale-110 transition">Main Lagi 🔄</button>
+        </div>
+
+        <!-- Reflection Section (Optional but visible at end) -->
+        <section id="section-reflection" class="hidden mt-10 glass-ui p-8 max-w-4xl mx-auto">
+            <h3 class="text-2xl font-bold text-sky-900 mb-4"><i class="fas fa-pen-fancy mr-2"></i> Jurnal Guardian</h3>
+            <p class="text-gray-600 mb-6">Dari 10 pulau yang kamu pulihkan, bidang mana yang paling ingin kamu pelajari lebih dalam di masa depan? Mengapa?</p>
+            <textarea class="w-full p-4 rounded-3xl border-2 border-sky-100 focus:border-sky-500 outline-none transition" rows="4" placeholder="Tuliskan refleksimu di sini..."></textarea>
+            <button onclick="alert('Refleksi tersimpan di memori Guardian!')" class="mt-4 btn-fancy px-8 py-3 rounded-full font-bold">Simpan Jurnal</button>
+        </section>
+
+    </div>
+
+    <script>
+        const gameData = [
+            { id: 0, field: "Pertanian", title: "Pulau Hijau (Smart Farm)", icon: "🌾", 
+              story: "Petani kesulitan memantau kelembapan tanah secara manual.",
+              steps: [
+                { s: "Planning", q: "Komponen utama apa yang dibutuhkan untuk menyiram otomatis?", o: ["Sensor Kelembapan & Pompa", "Kipas Angin", "Speaker"], c: 0 },
+                { s: "Design", q: "Kapan pompa harus menyala (ON)?", o: ["Saat tanah sudah basah", "Saat tanah kering (moisture rendah)", "Saat malam hari saja"], c: 1 },
+                { s: "Testing", q: "Jika pompa tidak menyala saat tanah kering, apa yang dicek?", o: ["Warna pot tanaman", "Kabel dan logika kode program", "Cuaca hari ini"], c: 1 }
+              ]
+            },
+            { id: 1, field: "Kesehatan", title: "Pulau Sehat (Health Tracker)", icon: "🚑", 
+              story: "Banyak warga lansia yang detak jantungnya tidak terpantau.",
+              steps: [
+                { s: "Planning", q: "Alat apa yang bisa dipakai di tangan warga?", o: ["Wearable Pulse Sensor", "Termometer Dinding", "Kalkulator"], c: 0 },
+                { s: "Design", q: "Tahap dekomposisi: Apa data pertama yang diambil?", o: ["Jumlah langkah", "Detak jantung per menit (BPM)", "Tinggi badan"], c: 1 },
+                { s: "Implementation", q: "Jika detak jantung bahaya, apa fitur paling penting?", o: ["Putar musik riang", "Kirim notifikasi darurat ke RS", "Matikan layar"], c: 1 }
+              ]
+            },
+            { id: 2, field: "Sosial", title: "Pulau Damai (Anti-Bully)", icon: "🤝", 
+              story: "Ditemukan banyak pesan negatif yang merusak persahabatan.",
+              steps: [
+                { s: "Planning", q: "Solusi informatika apa yang bisa memfilter pesan?", o: ["Kamus kata kasar berbasis AI", "Meniadakan internet", "Mengunci semua HP"], c: 0 },
+                { s: "Design", q: "Bagaimana cara bot merespons kata kasar?", o: ["Menghapus & memberi nasihat", "Ikut membalas", "Diam saja"], c: 0 },
+                { s: "Refleksi", q: "Siapa yang harus berkolaborasi dalam proyek ini?", o: ["Hanya Programmer", "Programmer & Guru BK/Psikolog", "Hanya Siswa"], c: 1 }
+              ]
+            },
+            { id: 3, field: "Lingkungan", title: "Pulau Bersih (Smart Waste)", icon: "♻️", 
+              story: "Sampah menumpuk karena warga malas memilah organik dan anorganik.",
+              steps: [
+                { s: "Planning", q: "Sensor apa yang bisa mengenali jenis benda?", o: ["Sensor Bau", "Kamera dengan Image Recognition", "Lampu LED"], c: 1 },
+                { s: "Design", q: "Apa yang dilakukan jika benda adalah plastik?", o: ["Dibuang ke sungai", "Diarahkan ke kotak daur ulang", "Dibakar"], c: 1 },
+                { s: "Testing", q: "Jika sensor salah mengenali, apa langkah evaluasinya?", o: ["Menambah data referensi gambar benda", "Mengecat ulang sensor", "Berhenti"], c: 0 }
+              ]
+            },
+            { id: 4, field: "Kesenian", title: "Pulau Seni (Digital Music)", icon: "🎹", 
+              story: "Alat musik tradisional mulai jarang dimainkan oleh anak muda.",
+              steps: [
+                { s: "Planning", q: "Bagaimana cara membuat alat musik tradisional digital?", o: ["Pakai sensor sentuh & Arduino", "Cuma digambar saja", "Diberi stiker"], c: 0 },
+                { s: "Design", q: "Mapping nada: Tombol 1 harus mengeluarkan suara apa?", o: ["Suara mobil", "Nada Gamelan 'Do'", "Suara burung"], c: 1 },
+                { s: "Implementation", q: "Apa manfaat proyek seni ini bagi Informatika?", o: ["Menunjukkan sisi kreatif informatika", "Menghabiskan biaya", "Agar terkenal"], c: 0 }
+              ]
+            },
+            { id: 5, field: "Ekonomi", title: "Pulau Dagang (E-Village)", icon: "🛍️", 
+              story: "Hasil kerajinan warga tidak dikenal luas ke luar pulau.",
+              steps: [
+                { s: "Planning", q: "Solusi platform apa yang paling tepat?", o: ["Marketplace / Katalog Digital", "Radio Lokal", "Papan Pengumuman"], c: 0 },
+                { s: "Design", q: "Data apa yang harus ada di database produk?", o: ["Nama, Harga, Stok", "Warna baju pengrajin", "Cuaca saat dibuat"], c: 0 },
+                { s: "Testing", q: "Cara memastikan transaksi aman?", o: ["Pakai sistem login & OTP", "Beri alamat rumah penjual", "Percaya saja"], c: 0 }
+              ]
+            },
+            { id: 6, field: "Keamanan", title: "Pulau Aman (Flood Alert)", icon: "🌊", 
+              story: "Warga selalu terlambat mengungsi saat banjir bandang.",
+              steps: [
+                { s: "Planning", q: "Sensor apa yang ditaruh di sungai?", o: ["Sensor Ketinggian Air (Ultrasonic)", "Sensor Suara", "Sensor Cahaya"], c: 0 },
+                { s: "Design", q: "Kapan alarm harus berbunyi paling keras?", o: ["Saat air surut", "Saat air masuk Level Waspada", "Setiap satu jam"], c: 1 },
+                { s: "Implementation", q: "Output selain alarm apa yang berguna?", o: ["Lampu disko", "SMS/WA Blast ke seluruh warga", "Matikan semua HP"], c: 1 }
+              ]
+            },
+            { id: 7, field: "Transportasi", title: "Pulau Cepat (Smart Traffic)", icon: "🚥", 
+              story: "Kemacetan parah di perempatan karena durasi lampu merah kaku.",
+              steps: [
+                { s: "Planning", q: "Bagaimana sistem tahu ada kemacetan?", o: ["Kamera pendeteksi antrean", "Tanya pak polisi", "Hitung manual"], c: 0 },
+                { s: "Design", q: "Logika cerdas: Jika (antrean panjang) maka...", o: ["Lampu Merah dipercepat", "Lampu Hijau diperlama", "Lampu dimatikan"], c: 1 },
+                { s: "Testing", q: "Prioritas utama sistem ini diberikan kepada?", o: ["Mobil mewah", "Ambulans/Kendaraan Darurat", "Motor"], c: 1 }
+              ]
+            },
+            { id: 8, field: "Inklusi", title: "Pulau Ramah (Braille Reader)", icon: "📚", 
+              story: "Teman tunanetra sulit mengakses buku teks di perpustakaan.",
+              steps: [
+                { s: "Planning", q: "Teknologi apa yang mengubah teks ke suara?", o: ["Text-to-Speech (TTS)", "Rekaman radio", "Speaker bluetooth"], c: 0 },
+                { s: "Design", q: "Input yang digunakan adalah?", o: ["Scanner OCR (Kamera)", "Mic", "Keyboard"], c: 0 },
+                { s: "Implementation", q: "Dokumentasi proyek ini penting untuk?", o: ["Menambah nilai", "Memudahkan pengembangan masa depan", "Hiasan rak"], c: 1 }
+              ]
+            },
+            { id: 9, field: "Integrasi", title: "Pulau Pusat (Command Center)", icon: "🏢", 
+              story: "Semua sistem digital sudah ada tapi belum terhubung satu sama lain.",
+              steps: [
+                { s: "Planning", q: "Langkah menggabungkan semua sistem disebut?", o: ["Integrasi Sistem", "Pemisahan Data", "Penghapusan File"], c: 0 },
+                { s: "Design", q: "Dashboard utama harus menampilkan?", o: ["Ringkasan status seluruh pulau", "Video game", "Foto-foto selfie"], c: 0 },
+                { s: "Final", q: "Apa esensi dari Praktik Lintas Bidang?", o: ["Bekerja sendirian", "Informatika untuk solusi masalah nyata", "Menghafal kode"], c: 1 }
+              ]
+            }
+        ];
+
+        let completed = [];
+        let currentMission = null;
+        let currentStep = 0;
+
+        function showMap() {
+            document.getElementById('view-start').classList.add('hidden');
+            document.getElementById('view-mission').classList.add('hidden');
+            document.getElementById('view-map').classList.remove('hidden');
+            renderMap();
+        }
+
+        function renderMap() {
+            const grid = document.getElementById('map-grid');
+            grid.innerHTML = '';
+            gameData.forEach((m, idx) => {
+                const isDone = completed.includes(m.id);
+                const card = document.createElement('div');
+                card.className = `glass-ui p-4 text-center cursor-pointer transition-all hover:scale-105 ${isDone ? 'opacity-60 bg-green-50 border-green-200' : ''}`;
+                card.onclick = () => isDone ? alert("Pulau ini sudah pulih! ✨") : startMission(m.id);
+                card.innerHTML = `
+                    <div class="text-4xl mb-2">${isDone ? '✨' : m.icon}</div>
+                    <div class="text-[10px] font-bold text-gray-400 uppercase">${m.field}</div>
+                    <div class="font-bold text-sky-900 text-xs">${m.title}</div>
+                    <div class="mt-2 text-[9px] font-bold ${isDone ? 'text-green-500' : 'text-sky-400'}">
+                        ${isDone ? 'PULIH' : 'TERKUNCI'}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            document.getElementById('island-count').innerText = `${completed.length}/10`;
+        }
+
+        function startMission(id) {
+            currentMission = gameData.find(m => m.id === id);
+            currentStep = 0;
+            document.getElementById('view-map').classList.add('hidden');
+            document.getElementById('view-mission').classList.remove('hidden');
+            updateMissionUI();
+        }
+
+        function updateMissionUI() {
+            const m = currentMission;
+            const s = m.steps[currentStep];
+            
+            document.getElementById('mission-icon').innerText = m.icon;
+            document.getElementById('mission-field').innerText = m.field;
+            document.getElementById('mission-title').innerText = m.title;
+            document.getElementById('mission-story').innerText = `"${m.story}"`;
+            
+            document.getElementById('step-label').innerText = `Fase ${currentStep + 1}: ${s.s}`;
+            document.getElementById('question-text').innerText = s.q;
+
+            // Dots
+            for(let i=0; i<3; i++) {
+                document.getElementById('dot-'+i).className = `progress-dot ${i <= currentStep ? 'progress-active' : ''}`;
+            }
+
+            const box = document.getElementById('options-box');
+            box.innerHTML = '';
+            s.o.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full p-4 text-left glass-ui hover:bg-sky-100 transition-all font-bold border-2 border-transparent hover:border-sky-400";
+                btn.innerHTML = `<span class="bg-sky-600 text-white w-6 h-6 inline-flex items-center justify-center rounded-full mr-3 text-xs">${idx + 1}</span> ${opt}`;
+                btn.onclick = () => checkAnswer(idx);
+                box.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(idx) {
+            if (idx === currentMission.steps[currentStep].c) {
+                if (currentStep < 2) {
+                    currentStep++;
+                    updateMissionUI();
+                } else {
+                    finishMission();
+                }
+            } else {
+                alert("Analisis kurang tepat, Guardian. Periksa kembali rencana proyekmu!");
+            }
+        }
+
+        function finishMission() {
+            confetti({
+                particleCount: 150,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#7dd3fc', '#0ea5e9', '#fef08a']
+            });
+
+            completed.push(currentMission.id);
+            if (completed.length === 10) {
+                setTimeout(showFinalWin, 1000);
+            } else {
+                alert(`PULAU ${currentMission.title.toUpperCase()} PULIH! Cahaya kembali bersinar.`);
+                showMap();
+            }
+        }
+
+        function showFinalWin() {
+            document.getElementById('win-overlay').classList.remove('hidden');
+            document.getElementById('section-reflection').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
